@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DB HTML </title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --blue: #337ab7; --green: #00cba9; --dark: #2c3e50; --bg: #f0f2f5; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            background: var(--bg); 
+            font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow-y: auto; 
+        }
+
+        .container { width: 100%; display: flex; flex-direction: column; padding: 10px; gap: 10px; }
+        .header { background: white; padding: 12px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .logo { font-weight: bold; font-size: 16px; color: var(--dark); }
+
+        .toolbar { display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: 8px; border: 1px solid #ddd; }
+        .btn { padding: 8px 15px; border: 1px solid #ddd; background: white; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: 600; }
+        
+        .panel { background: white; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #ddd; margin-bottom: 8px; }
+        .panel-title { background: var(--dark); color: white; padding: 10px 15px; font-size: 12px; font-weight: bold; letter-spacing: 1px; }
+
+        /* Editor Section */
+        .editor-wrapper { position: relative; height: 900px; background: #1e1e1e; overflow: auto; }
+        textarea { width: 100%; height: 100%; position: absolute; top:0; left:0; background: transparent; color: transparent; caret-color: white; border: none; padding: 15px; z-index: 2; outline: none; resize: none; font-family: 'Consolas', monospace; font-size: 14px; line-height: 1.5; white-space: pre; }
+        #highlighting { width: 100%; height: 100%; padding: 15px; margin: 0; pointer-events: none; white-space: pre; font-family: 'Consolas', monospace; font-size: 14px; }
+
+        .action-bar { padding: 12px; display: flex; gap: 10px; background: #fff; border-top: 1px solid #eee; }
+        .btn-run { background: var(--green) !important; color: white; border: none; flex: 2; height: 45px; font-size: 14px; cursor: pointer; border-radius: 6px; font-weight: bold; }
+        .btn-download { background: var(--blue) !important; color: white; border: none; flex: 1; height: 45px; font-size: 14px; cursor: pointer; border-radius: 6px; }
+
+        /* Outer Preview Center Fix */
+        .output-wrapper { 
+            height: 900px; 
+            background: #cbd5e0; 
+            overflow: auto; 
+            position: relative; 
+            border-bottom: 1px solid #ddd; 
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-start;
+        }
+        #output-frame { 
+            width: 100%; 
+            height: 100%; 
+            border: none; 
+            display: block; 
+            background: transparent;
+        }
+
+        .export-bar { padding: 15px; background: #f8f9fa; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; border-top: 1px solid #ddd; }
+        .btn-export { 
+            background: #2d3748; 
+            color: #fff; 
+            border: none; 
+            font-size: 13px; 
+            padding: 12px 25px; 
+            cursor: pointer; 
+            border-radius: 8px; 
+            font-weight: 600;
+            min-width: 120px;
+        }
+        .btn-export:hover { background: #000; }
+
+        @media (max-width: 600px) {
+            .btn-export { flex: 1; min-width: 45%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo">DV Editor <span style="font-weight: 300; font-size: 12px; color: #888;">Perfect Center</span></div>
+        <div style="font-size: 10px; color: #27ae60;">● Live Preview System</div>
+    </div>
+
+    <div class="toolbar">
+        <input type="file" id="fileInput" style="display:none" onchange="loadFile(event)">
+        <button class="btn" onclick="document.getElementById('fileInput').click()">📁 Open File</button>
+        <button class="btn" onclick="clearEditor()">🗑 Clear</button>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">SOURCE CODE</div>
+        <div class="editor-wrapper">
+            <textarea id="editing" spellcheck="false" oninput="handleInput()" onscroll="syncScroll(this)"></textarea>
+            <pre id="highlighting"><code class="language-html" id="code-content"></code></pre>
+        </div>
+        <div class="action-bar">
+            <button class="btn btn-run" onclick="runCode()">▶ GENERATE POSTER</button>
+            <button class="btn btn-download" onclick="downloadHTML()">💾 SAVE HTML</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">POSTER PREVIEW</div>
+        <div class="output-wrapper" id="scroll-box">
+            <iframe id="output-frame"></iframe>
+        </div>
+        <div class="export-bar">
+            <button class="btn btn-export" onclick="exportImg()">🖼 Download JPG</button>
+            <button class="btn btn-export" onclick="printFrame()">🖨 Print </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script>
+    const textarea = document.getElementById('editing');
+    const highlighting = document.getElementById('code-content');
+    const preview = document.getElementById('output-frame');
+
+    window.onload = () => { textarea.value = ""; runCode(); };
+
+    function handleInput() { updateHighlighting(); }
+
+    function updateHighlighting() {
+        highlighting.textContent = textarea.value;
+        Prism.highlightElement(highlighting);
+    }
+
+    function syncScroll(el) {
+        const pre = document.getElementById('highlighting');
+        pre.scrollTop = el.scrollTop;
+        pre.scrollLeft = el.scrollLeft;
+    }
+
+    // RUN CODE: Iframe ke andar bhi Flexbox daala gaya hai taaki poster bilkul Center rahe
+    function runCode() {
+        updateHighlighting();
+        const doc = preview.contentDocument || preview.contentWindow.document;
+        const userCode = textarea.value;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html><head><style>
+            html, body { 
+                margin: 0; padding: 0; height: 100%; width: 100%;
+                display: flex; justify-content: center; align-items: flex-start;
+                background: transparent;
+            }
+            .inner-poster { 
+                display: inline-block; width: fit-content; padding: 20px;
+                -webkit-print-color-adjust: exact !important; 
+                print-color-adjust: exact !important; 
+            }
+            img { max-width: 100%; height: auto; display: block; }
+            @media print { @page { margin: 0; } body { display: block; } }
+        </style></head><body><div class="inner-poster">${userCode || '<p style="color:#999; padding:20px;">Type code to see preview...</p>'}</div></body></html>`);
+        doc.close();
+    }
+
+    function printFrame() {
+        preview.contentWindow.focus();
+        preview.contentWindow.print();
+    }
+
+    async function exportImg() {
+        try {
+            // Hum .inner-poster ko target kar rahe hain taaki sirf poster download ho
+            const target = preview.contentDocument.querySelector('.inner-poster') || preview.contentDocument.body;
+            const canvas = await html2canvas(target, { 
+                useCORS: true, 
+                scale: 3, 
+                backgroundColor: null 
+            });
+            const link = document.createElement('a');
+            link.download = 'Dv_Poster.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 1.0);
+            link.click();
+        } catch (e) { alert("Error generating Image."); }
+    }
+    
+    function downloadHTML() {
+        if(!textarea.value) return;
+        const blob = new Blob([textarea.value], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+    }
+
+    function loadFile(e) {
+        const reader = new FileReader();
+        reader.onload = (ev) => { textarea.value = ev.target.result; runCode(); };
+        reader.readAsText(e.target.files[0]);
+    }
+
+    function clearEditor() { 
+        if(confirm("Clear everything?")) { textarea.value = ""; runCode(); } 
+    }
+</script>
+</body>
+</html>
